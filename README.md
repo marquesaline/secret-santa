@@ -90,18 +90,6 @@ To add a language, add a dictionary to `messages.js` and list it in `SUPPORTED_L
 
 The test suite fails if any key or `{placeholder}` is missing from a language.
 
-## Tests
-
-Run from the terminal on macOS (uses the built-in JavaScriptCore shell, no install needed):
-
-```sh
-/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m tests/run-jsc.js
-```
-
-## Deploying to GitHub Pages
-
-Push to the `secret-santa` repository, then in **Settings → Pages** choose "Deploy from a branch", branch `main`, folder `/ (root)`.
-
 ## Privacy notes
 
 - Data never leaves the browser unless you download a backup. Clearing site data erases it, so download a backup regularly.
