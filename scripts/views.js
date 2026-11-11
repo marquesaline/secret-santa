@@ -1,3 +1,5 @@
+import { drawLabel } from "./draw-history.js";
+
 export function createElement(tag, { className, text, attributes = {} } = {}, children = []) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -64,8 +66,9 @@ export function resultItem({ giver, link }) {
 }
 
 export function groupItem(group) {
-  const years = group.history.map((entry) => entry.year).join(", ");
-  const details = `${group.participants.length} people${years ? ` · drawn in ${years}` : ""}`;
+  const drawCount = group.history.length;
+  const draws = drawCount === 1 ? "1 draw" : `${drawCount} draws`;
+  const details = `${group.participants.length} people${drawCount > 0 ? ` · ${draws}` : ""}`;
   return createElement("li", { className: "list-row" }, [
     createElement("span", {}, [
       createElement("strong", { text: group.name }),
@@ -86,23 +89,23 @@ export function groupItem(group) {
 }
 
 export function historyItem(entry) {
-  const year = String(entry.year);
+
   const pairs = Object.entries(entry.pairs).map(([giver, receiver]) =>
     createElement("li", { text: `${giver} → ${receiver}` }),
   );
-  const pairList = createElement("ul", { className: "pair-list", attributes: { id: `pairs-${year}`, hidden: "" } }, pairs);
+  const pairList = createElement("ul", { className: "pair-list", attributes: { id: `pairs-${entry.id}`, hidden: "" } }, pairs);
   return createElement("li", { className: "history-item" }, [
     createElement("div", { className: "list-row" }, [
-      createElement("strong", { text: `${year} · ${pairs.length} people` }),
+      createElement("strong", { text: `${drawLabel(entry)} · ${pairs.length} people` }),
       createElement("span", { className: "row" }, [
         createElement("button", {
           text: "Show matches",
-          attributes: { type: "button", "data-show-year": year, "aria-controls": pairList.id, "aria-expanded": "false" },
+          attributes: { type: "button", "data-show-draw": entry.id, "aria-controls": pairList.id, "aria-expanded": "false" },
         }),
         createElement("button", {
           className: "danger",
           text: "Delete",
-          attributes: { type: "button", "data-delete-year": year, "aria-label": `Delete the ${year} draw` },
+          attributes: { type: "button", "data-delete-draw": entry.id, "aria-label": `Delete the ${drawLabel(entry)} draw` },
         }),
       ]),
     ]),

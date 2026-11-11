@@ -1,4 +1,4 @@
-import { DEFAULT_AVOID_LAST_YEARS } from "./draw-history.js";
+import { DEFAULT_AVOID_LAST_DRAWS } from "./draw-history.js";
 import { normalizeName } from "./restriction-validator.js";
 
 const ID_RADIX = 36;
@@ -13,7 +13,7 @@ export function createGroup(name) {
     name: name.trim(),
     participants: [],
     restrictions: {},
-    avoidLastYears: DEFAULT_AVOID_LAST_YEARS,
+    avoidLastDraws: DEFAULT_AVOID_LAST_DRAWS,
     giftValue: "",
     history: [],
   };

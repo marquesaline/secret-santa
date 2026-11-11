@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Secret Santa</title>
-  <meta name="description" content="Draw Secret Santa names with custom restrictions and yearly history. Everything stays in your browser.">
+  <meta name="description" content="Draw Secret Santa names with custom rules and no repeats from previous draws. Everything stays in your browser.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
   <header class="site-header">
     <h1><a href="./" id="home-link" class="home-link">🎁 Secret Santa</a></h1>
-    <p class="tagline">Draw names for your gift exchange. No repeats from last year, and your data stays in this browser.</p>
+    <p class="tagline">Draw names for your gift exchange. No repeats from the last draw, and your data stays in this browser.</p>
   </header>
 
   <main class="container">
@@ -64,6 +64,7 @@
         <h2 id="draw-result-heading">Send the links</h2>
         <p class="hint">Send each person their private link. It shows only who they got, and names stay hidden here so you can take part too.</p>
         <ul id="result-list" class="plain-list"></ul>
+        <button type="button" id="redo-draw" class="redo-button">Redo this draw</button>
       </section>
 
       <details class="card advanced-card">
@@ -74,19 +75,18 @@
       </details>
 
       <details class="card advanced-card">
-        <summary>Previous years <span class="muted">(optional)</span> <span id="avoid-badge" class="badge"></span></summary>
+        <summary>Previous draws <span class="muted">(optional)</span> <span id="avoid-badge" class="badge"></span></summary>
         <p id="draw-summary" class="hint"></p>
         <div class="row">
           <label class="inline">Don't repeat who people got in the last
-            <input id="avoid-years" type="number" min="1" max="10"> year(s)
+            <input id="avoid-draws" type="number" min="1" max="10"> draw(s)
           </label>
-          <label class="inline">Year of this exchange <input id="draw-year" type="number" min="2000" max="2999"></label>
         </div>
       </details>
 
       <section id="history-section" class="card" hidden>
         <h2 id="history-heading" tabindex="-1">Past draws</h2>
-        <p class="hint">Saved so next year won't repeat the same pairs. Matches stay hidden unless you choose to see them.</p>
+        <p class="hint">Saved so the next draw won't repeat the same pairs. Matches stay hidden unless you choose to see them.</p>
         <ul id="history-list" class="plain-list"></ul>
       </section>
     </div>

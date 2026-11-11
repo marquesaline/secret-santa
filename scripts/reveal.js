@@ -3,7 +3,8 @@ import { decodeReveal } from "./share-link.js";
 const HASH_PREFIX_LENGTH = 1;
 
 function showReveal(payload) {
-  const context = [payload.groupName, payload.year].filter(Boolean).join(" · ");
+  // Links sent before draws were named carry `year` instead of `drawName`.
+  const context = [payload.groupName, payload.drawName ?? payload.year].filter(Boolean).join(" · ");
   document.getElementById("reveal-context").textContent = context;
   document.getElementById("reveal-greeting").textContent = `Hi, ${payload.giver}! 🎄`;
   document.getElementById("reveal-receiver").textContent = payload.receiver;

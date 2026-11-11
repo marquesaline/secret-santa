@@ -22,7 +22,7 @@ function memoryStorage(initial = {}) {
 
 function sampleData() {
   const group = { ...createGroup("Family"), participants: ["Ana", "Pedro", "Maria"] };
-  group.history = [{ year: 2025, pairs: { Ana: "Pedro", Pedro: "Maria", Maria: "Ana" }, createdAt: "x" }];
+  group.history = [{ id: "d1", createdAt: "2026-11-11T12:00:00.000Z", pairs: { Ana: "Pedro", Pedro: "Maria", Maria: "Ana" } }];
   return { ...createEmptyData(), activeGroupId: group.id, groups: [group] };
 }
 
@@ -53,6 +53,15 @@ test("parseData rejects files with the wrong shape", () => {
   assertThrows(() => parseData(JSON.stringify({ groups: [{ name: "Broken" }] })));
   const badGiftValue = { ...sampleData().groups[0], giftValue: 50 };
   assertThrows(() => parseData(JSON.stringify({ groups: [badGiftValue] })));
+});
+
+test("parseData migrates version 1 backups that counted repeats per year", () => {
+  const { avoidLastDraws, ...legacyGroup } = sampleData().groups[0];
+  legacyGroup.avoidLastYears = 2;
+  legacyGroup.history = [{ year: 2025, createdAt: "x", pairs: { Ana: "Pedro" } }];
+  const [group] = parseData(JSON.stringify({ version: 1, groups: [legacyGroup] })).groups;
+  assertEqual(group.avoidLastDraws, 2);
+  assertEqual(group.history, [{ id: "draw-2025", createdAt: "x", pairs: { Ana: "Pedro" } }]);
 });
 
 test("parseData opens the home screen when the active group id is unknown", () => {

@@ -1,11 +1,11 @@
-export const DEFAULT_AVOID_LAST_YEARS = 1;
+export const DEFAULT_AVOID_LAST_DRAWS = 1;
 
-export function getBlockedPairs({ history, year, avoidLastYears = DEFAULT_AVOID_LAST_YEARS }) {
-  return history
-    .filter((entry) => entry.year < year)
-    .sort((a, b) => b.year - a.year)
-    .slice(0, avoidLastYears)
-    .reduce((blocked, entry) => mergePairs(blocked, entry.pairs), {});
+const ID_RADIX = 36;
+const DRAW_DATE_FORMAT = { month: "short", day: "numeric", year: "numeric" };
+
+// History is always kept newest first.
+export function getBlockedPairs({ history, avoidLastDraws = DEFAULT_AVOID_LAST_DRAWS }) {
+  return history.slice(0, avoidLastDraws).reduce((blocked, entry) => mergePairs(blocked, entry.pairs), {});
 }
 
 function mergePairs(blocked, pairs) {
@@ -15,15 +15,33 @@ function mergePairs(blocked, pairs) {
   return blocked;
 }
 
-export function findDraw(history, year) {
-  return history.find((entry) => entry.year === year);
+export function createDraw({ pairs, now = new Date() }) {
+  const id = `draw-${now.getTime().toString(ID_RADIX)}-${Math.random().toString(ID_RADIX).slice(2)}`;
+  return { id, createdAt: now.toISOString(), pairs };
 }
 
-export function upsertDraw(history, { year, pairs, createdAt = new Date().toISOString() }) {
-  const others = history.filter((entry) => entry.year !== year);
-  return [...others, { year, pairs, createdAt }].sort((a, b) => b.year - a.year);
+// A draw is shown by the date it was made, e.g. "Nov 11, 2026".
+export function drawLabel(draw) {
+  const date = new Date(draw.createdAt);
+  if (Number.isNaN(date.getTime())) return "Unknown date";
+  return date.toLocaleDateString("en-US", DRAW_DATE_FORMAT);
 }
 
-export function removeDraw(history, year) {
-  return history.filter((entry) => entry.year !== year);
+export function addDraw(history, draw) {
+  return [draw, ...history];
+}
+
+export function replaceDraw(history, draw) {
+  return history.map((entry) => (entry.id === draw.id ? draw : entry));
+}
+
+export function removeDraw(history, id) {
+  return history.filter((entry) => entry.id !== id);
+}
+
+// Draws used to be stored once per year ({ year, pairs }); they become regular dated draws.
+export function migrateLegacyDraw(entry) {
+  if (!Number.isInteger(entry?.year)) return entry;
+  const { year, ...rest } = entry;
+  return { id: `draw-${year}`, createdAt: rest.createdAt ?? `${year}-12-01T12:00:00.000Z`, ...rest };
 }

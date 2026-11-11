@@ -3,8 +3,8 @@ const BYTE_HEX_LENGTH = 2;
 const REVEAL_PAGE = "reveal.html";
 
 // Base64 only hides the name from a casual glance at the URL; it is not encryption.
-export function encodeReveal({ giver, receiver, groupName, year, giftValue }) {
-  const json = JSON.stringify({ giver, receiver, groupName, year, ...(giftValue ? { giftValue } : {}) });
+export function encodeReveal({ giver, receiver, groupName, drawName, giftValue }) {
+  const json = JSON.stringify({ giver, receiver, groupName, drawName, ...(giftValue ? { giftValue } : {}) });
   return toBase64Url(json);
 }
 

@@ -1,6 +1,8 @@
+import { migrateLegacyDraw } from "./draw-history.js";
+
 export const STORAGE_KEY = "secret-santa:data";
 export const UNREADABLE_BACKUP_KEY = "secret-santa:unreadable-backup";
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export function getBrowserStorage() {
   try {
@@ -65,9 +67,18 @@ export function parseData(text) {
   if (!isPlainObject(data) || !Array.isArray(data.groups)) {
     throw new Error("This file is not a Secret Santa backup.");
   }
-  data.groups.forEach(assertValidGroup);
-  const activeGroupId = data.groups.some((group) => group.id === data.activeGroupId) ? data.activeGroupId : null;
-  return { version: SCHEMA_VERSION, activeGroupId, groups: data.groups };
+  const groups = data.groups.map(migrateGroup);
+  groups.forEach(assertValidGroup);
+  const activeGroupId = groups.some((group) => group.id === data.activeGroupId) ? data.activeGroupId : null;
+  return { version: SCHEMA_VERSION, activeGroupId, groups };
+}
+
+// Version 1 counted repeats per year; version 2 counts them per draw.
+function migrateGroup(group) {
+  if (!isPlainObject(group)) return group;
+  const { avoidLastYears, ...rest } = group;
+  const history = Array.isArray(rest.history) ? rest.history.map(migrateLegacyDraw) : rest.history;
+  return { ...rest, avoidLastDraws: rest.avoidLastDraws ?? avoidLastYears, history };
 }
 
 function assertValidGroup(group) {
@@ -79,14 +90,14 @@ function assertValidGroup(group) {
     isStringArray(group.participants) &&
     isPlainObject(group.restrictions) &&
     Object.values(group.restrictions).every(isStringArray) &&
-    Number.isInteger(group.avoidLastYears) &&
+    Number.isInteger(group.avoidLastDraws) &&
     Array.isArray(group.history) &&
     group.history.every(isValidHistoryEntry);
   if (!valid) throw new Error(`Group "${group?.name ?? "unknown"}" has an invalid format.`);
 }
 
 function isValidHistoryEntry(entry) {
-  return isPlainObject(entry) && Number.isInteger(entry.year) && isPlainObject(entry.pairs);
+  return isPlainObject(entry) && typeof entry.id === "string" && typeof entry.createdAt === "string" && isPlainObject(entry.pairs);
 }
 
 function isStringArray(value) {

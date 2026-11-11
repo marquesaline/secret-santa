@@ -1,4 +1,4 @@
-import { findDraw, getBlockedPairs, removeDraw, upsertDraw } from "./draw-history.js";
+import { addDraw, createDraw, drawLabel, getBlockedPairs, removeDraw, replaceDraw } from "./draw-history.js";
 import {
   addParticipant,
   createGroup,
@@ -96,33 +96,26 @@ function renderRestrictions(group) {
 }
 
 function renderDrawForm(group) {
-  const yearInput = byId("draw-year");
-  if (!yearInput.value) yearInput.value = String(new Date().getFullYear());
-  byId("avoid-years").value = String(group.avoidLastYears);
-  byId("draw-summary").textContent = describeAvoidedYears(group.avoidLastYears);
-  byId("avoid-badge").textContent = group.avoidLastYears === 1 ? "last year" : `last ${group.avoidLastYears} years`;
+  byId("avoid-draws").value = String(group.avoidLastDraws);
+  byId("draw-summary").textContent = describeAvoidedDraws(group.avoidLastDraws);
+  byId("avoid-badge").textContent = group.avoidLastDraws === 1 ? "last draw" : `last ${group.avoidLastDraws} draws`;
 }
 
-function describeAvoidedYears(avoidLastYears) {
-  if (avoidLastYears === 1) {
-    return "Nobody gets the same person they got last year. Raise the number below to also avoid earlier years.";
+function describeAvoidedDraws(avoidLastDraws) {
+  if (avoidLastDraws === 1) {
+    return "Nobody gets the same person they got in the last draw. Raise the number below to also avoid earlier draws.";
   }
-  return `Nobody gets anyone they got in the last ${avoidLastYears} years.`;
-}
-
-function selectedYear() {
-  return Number.parseInt(byId("draw-year").value, 10);
+  return `Nobody gets anyone they got in the last ${avoidLastDraws} draws.`;
 }
 
 function renderDrawResult(group) {
-  const year = selectedYear();
-  const draw = findDraw(group.history, year);
-  byId("draw-submit").textContent = draw ? `🎁 Draw again for ${year}` : `🎁 Draw names for ${year}`;
-  byId("draw-result").hidden = !draw;
-  if (!draw) return;
-  byId("draw-result-heading").textContent = `Send the links · ${year}`;
-  const items = Object.entries(draw.pairs).map(([giver, receiver]) => {
-    const payload = { giver, receiver, groupName: group.name, year, giftValue: group.giftValue };
+  const [latestDraw] = group.history;
+  byId("draw-submit").textContent = latestDraw ? "🎁 New draw" : "🎁 Draw names";
+  byId("draw-result").hidden = !latestDraw;
+  if (!latestDraw) return;
+  byId("draw-result-heading").textContent = `Send the links · ${drawLabel(latestDraw)}`;
+  const items = Object.entries(latestDraw.pairs).map(([giver, receiver]) => {
+    const payload = { giver, receiver, groupName: group.name, drawName: drawLabel(latestDraw), giftValue: group.giftValue };
     return resultItem({ giver, link: buildRevealUrl(window.location.href, payload) });
   });
   byId("result-list").replaceChildren(...items);
@@ -216,38 +209,52 @@ function focusRestrictionToggle({ giver, receiver }) {
   match?.focus();
 }
 
-function handleAvoidYearsChange(event) {
-  const avoidLastYears = Number.parseInt(event.target.value, 10);
-  if (!Number.isInteger(avoidLastYears) || avoidLastYears < 1) return;
-  updateActiveGroup((group) => ({ ...group, avoidLastYears }));
+function handleAvoidDrawsChange(event) {
+  const avoidLastDraws = Number.parseInt(event.target.value, 10);
+  if (!Number.isInteger(avoidLastDraws) || avoidLastDraws < 1) return;
+  updateActiveGroup((group) => ({ ...group, avoidLastDraws }));
 }
 
-function handleDraw() {
-  const group = activeGroup();
-  const year = selectedYear();
+function drawPairs(group, previousDraws) {
   const errors = validateParticipants(group.participants);
-  if (!Number.isInteger(year)) errors.push("Enter a valid year under Previous years.");
-  if (errors.length > 0) {
-    commit({ message: errors.join(" ") });
-    return;
-  }
-  const redraw = `You already drew names for ${year}. Draw again? Links you already sent will stop matching.`;
-  if (findDraw(group.history, year) && !window.confirm(redraw)) return;
-  const blockedPairs = getBlockedPairs({ history: group.history, year, avoidLastYears: group.avoidLastYears });
-  const result = drawSecretSanta({ participants: group.participants, restrictions: group.restrictions, blockedPairs });
+  if (errors.length > 0) return { ok: false, reason: errors.join(" ") };
+  const blockedPairs = getBlockedPairs({ history: previousDraws, avoidLastDraws: group.avoidLastDraws });
+  return drawSecretSanta({ participants: group.participants, restrictions: group.restrictions, blockedPairs });
+}
+
+function handleNewDraw() {
+  const group = activeGroup();
+  const question = "Start a new draw? The current one moves to Past draws, and nobody will get the same person again.";
+  if (group.history.length > 0 && !window.confirm(question)) return;
+  const result = drawPairs(group, group.history);
   if (!result.ok) {
     commit({ message: result.reason });
     return;
   }
-  updateActiveGroup((current) => ({ ...current, history: upsertDraw(current.history, { year, pairs: result.pairs }) }), {
+  const draw = createDraw({ pairs: result.pairs });
+  updateActiveGroup((current) => ({ ...current, history: addDraw(current.history, draw) }), {
     message: "Names drawn and saved! Copy each person's link below.",
   });
 }
 
+// Redoing replaces the latest draw, so it must not be blocked by its own pairs.
+function handleRedoDraw() {
+  const [latestDraw, ...previousDraws] = activeGroup().history;
+  if (!window.confirm(`Redo the ${drawLabel(latestDraw)} draw? Links you already sent will stop matching.`)) return;
+  const result = drawPairs(activeGroup(), previousDraws);
+  if (!result.ok) {
+    commit({ message: result.reason });
+    return;
+  }
+  updateActiveGroup((group) => ({ ...group, history: replaceDraw(group.history, { ...latestDraw, pairs: result.pairs }) }), {
+    message: "Draw redone and saved. Send everyone their new link below.",
+  });
+}
+
 function handleHistoryClick(event) {
-  const { showYear, deleteYear } = event.target.dataset;
-  if (showYear) revealMatches(event.target);
-  if (deleteYear) deleteDraw(Number.parseInt(deleteYear, 10));
+  const { showDraw, deleteDraw: drawId } = event.target.dataset;
+  if (showDraw) revealMatches(event.target);
+  if (drawId) deleteDraw(drawId);
 }
 
 function revealMatches(button) {
@@ -264,10 +271,11 @@ function revealMatches(button) {
   button.textContent = "Hide matches";
 }
 
-function deleteDraw(year) {
-  if (!window.confirm(`Delete the ${year} draw? Next year's draw won't know who got whom.`)) return;
-  updateActiveGroup((group) => ({ ...group, history: removeDraw(group.history, year) }));
-  announce(`The ${year} draw was deleted.`);
+function deleteDraw(drawId) {
+  const draw = activeGroup().history.find((entry) => entry.id === drawId);
+  if (!window.confirm(`Delete the ${drawLabel(draw)} draw? The next draw won't know who got whom in it.`)) return;
+  updateActiveGroup((group) => ({ ...group, history: removeDraw(group.history, drawId) }));
+  announce(`The ${drawLabel(draw)} draw was deleted.`);
   byId(activeGroup().history.length > 0 ? "history-heading" : "draw-submit").focus();
 }
 
@@ -328,9 +336,9 @@ function bindEvents() {
   byId("participant-form").addEventListener("submit", handleAddParticipant);
   byId("participant-list").addEventListener("click", handleParticipantListClick);
   byId("restriction-list").addEventListener("click", handleRestrictionToggle);
-  byId("avoid-years").addEventListener("change", handleAvoidYearsChange);
-  byId("draw-year").addEventListener("input", () => render());
-  byId("draw-submit").addEventListener("click", handleDraw);
+  byId("avoid-draws").addEventListener("change", handleAvoidDrawsChange);
+  byId("draw-submit").addEventListener("click", handleNewDraw);
+  byId("redo-draw").addEventListener("click", handleRedoDraw);
   byId("result-list").addEventListener("click", handleCopyClick);
   byId("history-list").addEventListener("click", handleHistoryClick);
   byId("export-data").addEventListener("click", handleExport);
