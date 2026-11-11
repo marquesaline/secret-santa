@@ -2,6 +2,7 @@ import { findDraw, getBlockedPairs, removeDraw, upsertDraw } from "./draw-histor
 import {
   addParticipant,
   createGroup,
+  setGiftValue,
   hasParticipant,
   removeParticipant,
   hasRestriction,
@@ -17,8 +18,8 @@ const FEEDBACK_MS = 1500;
 const EXPORT_FILE_PREFIX = "secret-santa-backup";
 const storage = getBrowserStorage();
 const byId = (id) => document.getElementById(id);
-let data = loadData(storage);
-let pendingDraw = null;
+// Always open on the home screen; the user picks a group from there.
+let data = { ...loadData(storage), activeGroupId: null };
 
 function activeGroup() {
   return data.groups.find((group) => group.id === data.activeGroupId) ?? null;
@@ -38,9 +39,8 @@ function showNotice(message) {
   byId("notice").hidden = !message;
 }
 
-function commit({ data: nextData = data, draw = null, message = "" } = {}) {
+function commit({ data: nextData = data, message = "" } = {}) {
   data = nextData;
-  pendingDraw = draw;
   setDrawMessage(message);
   persist();
   render();
@@ -65,6 +65,7 @@ function render() {
     return;
   }
   byId("group-name").textContent = group.name;
+  byId("gift-value").value = group.giftValue ?? "";
   renderParticipants(group);
   renderRestrictions(group);
   renderDrawForm(group);
@@ -109,11 +110,19 @@ function describeAvoidedYears(avoidLastYears) {
   return `Nobody gets anyone they got in the last ${avoidLastYears} years.`;
 }
 
+function selectedYear() {
+  return Number.parseInt(byId("draw-year").value, 10);
+}
+
 function renderDrawResult(group) {
-  byId("draw-result").hidden = !pendingDraw;
-  if (!pendingDraw) return;
-  const items = Object.entries(pendingDraw.pairs).map(([giver, receiver]) => {
-    const payload = { giver, receiver, groupName: group.name, year: pendingDraw.year };
+  const year = selectedYear();
+  const draw = findDraw(group.history, year);
+  byId("draw-submit").textContent = draw ? `🎁 Draw again for ${year}` : `🎁 Draw names for ${year}`;
+  byId("draw-result").hidden = !draw;
+  if (!draw) return;
+  byId("draw-result-heading").textContent = `Send the links · ${year}`;
+  const items = Object.entries(draw.pairs).map(([giver, receiver]) => {
+    const payload = { giver, receiver, groupName: group.name, year, giftValue: group.giftValue };
     return resultItem({ giver, link: buildRevealUrl(window.location.href, payload) });
   });
   byId("result-list").replaceChildren(...items);
@@ -145,6 +154,10 @@ function handleGroupListClick(event) {
 function handleHomeClick(event) {
   event.preventDefault();
   goHome();
+}
+
+function handleGiftValueChange(event) {
+  updateActiveGroup((group) => setGiftValue(group, event.target.value));
 }
 
 function handleRenameGroup() {
@@ -211,30 +224,23 @@ function handleAvoidYearsChange(event) {
 
 function handleDraw() {
   const group = activeGroup();
-  const year = Number.parseInt(byId("draw-year").value, 10);
+  const year = selectedYear();
   const errors = validateParticipants(group.participants);
   if (!Number.isInteger(year)) errors.push("Enter a valid year under Previous years.");
   if (errors.length > 0) {
     commit({ message: errors.join(" ") });
     return;
   }
+  const redraw = `You already drew names for ${year}. Draw again? Links you already sent will stop matching.`;
+  if (findDraw(group.history, year) && !window.confirm(redraw)) return;
   const blockedPairs = getBlockedPairs({ history: group.history, year, avoidLastYears: group.avoidLastYears });
   const result = drawSecretSanta({ participants: group.participants, restrictions: group.restrictions, blockedPairs });
   if (!result.ok) {
     commit({ message: result.reason });
     return;
   }
-  commit({ draw: { year, pairs: result.pairs }, message: "Names drawn! Save the draw so next year won't repeat these pairs." });
-}
-
-function handleSaveDraw() {
-  const draw = pendingDraw;
-  if (!draw) return;
-  const overwriting = findDraw(activeGroup().history, draw.year);
-  if (overwriting && !window.confirm(`Replace the saved draw for ${draw.year}?`)) return;
-  updateActiveGroup((group) => ({ ...group, history: upsertDraw(group.history, draw) }), {
-    draw,
-    message: `Draw for ${draw.year} saved.`,
+  updateActiveGroup((current) => ({ ...current, history: upsertDraw(current.history, { year, pairs: result.pairs }) }), {
+    message: "Names drawn and saved! Copy each person's link below.",
   });
 }
 
@@ -317,13 +323,14 @@ function bindEvents() {
   byId("home-link").addEventListener("click", handleHomeClick);
   byId("group-list").addEventListener("click", handleGroupListClick);
   byId("rename-group").addEventListener("click", handleRenameGroup);
+  byId("gift-value").addEventListener("change", handleGiftValueChange);
   byId("start-over").addEventListener("click", goHome);
   byId("participant-form").addEventListener("submit", handleAddParticipant);
   byId("participant-list").addEventListener("click", handleParticipantListClick);
   byId("restriction-list").addEventListener("click", handleRestrictionToggle);
   byId("avoid-years").addEventListener("change", handleAvoidYearsChange);
+  byId("draw-year").addEventListener("input", () => render());
   byId("draw-submit").addEventListener("click", handleDraw);
-  byId("save-draw").addEventListener("click", handleSaveDraw);
   byId("result-list").addEventListener("click", handleCopyClick);
   byId("history-list").addEventListener("click", handleHistoryClick);
   byId("export-data").addEventListener("click", handleExport);

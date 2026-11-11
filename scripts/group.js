@@ -14,8 +14,13 @@ export function createGroup(name) {
     participants: [],
     restrictions: {},
     avoidLastYears: DEFAULT_AVOID_LAST_YEARS,
+    giftValue: "",
     history: [],
   };
+}
+
+export function setGiftValue(group, giftValue) {
+  return { ...group, giftValue: giftValue.trim() };
 }
 
 export function hasParticipant(group, name) {

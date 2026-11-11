@@ -75,6 +75,7 @@ function assertValidGroup(group) {
     isPlainObject(group) &&
     typeof group.id === "string" &&
     typeof group.name === "string" &&
+    (group.giftValue === undefined || typeof group.giftValue === "string") &&
     isStringArray(group.participants) &&
     isPlainObject(group.restrictions) &&
     Object.values(group.restrictions).every(isStringArray) &&

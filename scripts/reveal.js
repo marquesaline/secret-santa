@@ -7,12 +7,20 @@ function showReveal(payload) {
   document.getElementById("reveal-context").textContent = context;
   document.getElementById("reveal-greeting").textContent = `Hi, ${payload.giver}! 🎄`;
   document.getElementById("reveal-receiver").textContent = payload.receiver;
+  showGiftValue(payload.giftValue);
   document.getElementById("reveal-hidden").hidden = false;
   document.getElementById("reveal-button").addEventListener("click", () => {
     document.getElementById("reveal-hidden").hidden = true;
     document.getElementById("reveal-shown").hidden = false;
     document.getElementById("reveal-result").focus();
   });
+}
+
+function showGiftValue(giftValue) {
+  if (!giftValue) return;
+  const element = document.getElementById("reveal-gift-value");
+  element.textContent = `Minimum gift value: ${giftValue}`;
+  element.hidden = false;
 }
 
 const payload = decodeReveal(window.location.hash.slice(HASH_PREFIX_LENGTH));

@@ -1,0 +1,61 @@
+import { createGroup } from "../scripts/group.js";
+import {
+  STORAGE_KEY,
+  UNREADABLE_BACKUP_KEY,
+  createEmptyData,
+  loadData,
+  parseData,
+  saveData,
+} from "../scripts/storage.js";
+import { test, assert, assertEqual, assertThrows } from "./test-runner.js";
+
+function memoryStorage(initial = {}) {
+  const values = { ...initial };
+  return {
+    values,
+    getItem: (key) => values[key] ?? null,
+    setItem: (key, value) => {
+      values[key] = value;
+    },
+  };
+}
+
+function sampleData() {
+  const group = { ...createGroup("Family"), participants: ["Ana", "Pedro", "Maria"] };
+  group.history = [{ year: 2025, pairs: { Ana: "Pedro", Pedro: "Maria", Maria: "Ana" }, createdAt: "x" }];
+  return { ...createEmptyData(), activeGroupId: group.id, groups: [group] };
+}
+
+test("saveData and loadData round-trip", () => {
+  const storage = memoryStorage();
+  const data = sampleData();
+  assert(saveData(storage, data));
+  assertEqual(loadData(storage), data);
+});
+
+test("loadData returns empty data when nothing is stored", () => {
+  assertEqual(loadData(memoryStorage()), createEmptyData());
+});
+
+test("loadData keeps a backup of unreadable data", () => {
+  const storage = memoryStorage({ [STORAGE_KEY]: "{not json" });
+  assertEqual(loadData(storage), createEmptyData());
+  assertEqual(storage.values[UNREADABLE_BACKUP_KEY], "{not json");
+});
+
+test("saveData returns false when the browser refuses to store", () => {
+  const storage = { setItem: () => { throw new Error("quota"); } };
+  assert(!saveData(storage, sampleData()));
+});
+
+test("parseData rejects files with the wrong shape", () => {
+  assertThrows(() => parseData(JSON.stringify({ hello: "world" })));
+  assertThrows(() => parseData(JSON.stringify({ groups: [{ name: "Broken" }] })));
+  const badGiftValue = { ...sampleData().groups[0], giftValue: 50 };
+  assertThrows(() => parseData(JSON.stringify({ groups: [badGiftValue] })));
+});
+
+test("parseData opens the home screen when the active group id is unknown", () => {
+  const data = { ...sampleData(), activeGroupId: "missing" };
+  assertEqual(parseData(JSON.stringify(data)).activeGroupId, null);
+});
