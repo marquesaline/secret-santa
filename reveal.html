@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Your Secret Santa</title>
+  <title data-i18n="revealTitle">Your Secret Santa</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
   <link rel="stylesheet" href="styles/main.css">
@@ -14,23 +14,35 @@
       <p id="reveal-context" class="muted"></p>
       <h1 id="reveal-greeting">🎁 Secret Santa</h1>
       <div id="reveal-hidden" hidden>
-        <p>Make sure nobody is looking at your screen.</p>
-        <button type="button" id="reveal-button" class="primary large">Show who I got</button>
+        <p data-i18n="revealWarning">Make sure nobody is looking at your screen.</p>
+        <button type="button" id="reveal-button" class="primary large" data-i18n="revealButton">Show who I got</button>
       </div>
       <div id="reveal-shown" hidden>
         <h2 id="reveal-result" class="reveal-result" tabindex="-1">
-          You're giving a gift to <span id="reveal-receiver" class="reveal-name"></span>
+          <span data-i18n="revealResult">You're giving a gift to</span> <span id="reveal-receiver" class="reveal-name"></span>
         </h2>
         <p id="reveal-gift-value" class="gift-value" hidden></p>
-        <p class="hint">Keep it a secret! 🤫</p>
+        <p class="hint" data-i18n="revealSecret">Keep it a secret! 🤫</p>
       </div>
-      <p id="reveal-error" class="message" hidden>This link is invalid. Ask the organizer to send it again.</p>
+      <p id="reveal-error" class="message" hidden data-i18n="revealInvalid">This link is invalid. Ask the organizer to send it again.</p>
     </section>
     <p class="reveal-footer">
-      Want to organize your own gift exchange? <a href="./">Start a Secret Santa →</a>
+      <span data-i18n="revealFooterQuestion">Want to organize your own gift exchange?</span>
+      <a href="./" data-i18n="revealFooterLink">Start a Secret Santa →</a>
     </p>
   </main>
-  <footer class="site-footer">Made with <span role="img" aria-label="love">❤️</span> by Aline Marques</footer>
+  <footer class="site-footer">
+    <p>
+      <span data-i18n="madeWith">Made with</span>
+      <span role="img" aria-label="love" data-i18n-aria-label="love">❤️</span>
+      <span data-i18n="by">by</span> Aline Marques
+    </p>
+    <p class="language-switch" role="group" aria-label="Language" data-i18n-aria-label="languageLabel">
+      <button type="button" data-locale="en" lang="en">English</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" data-locale="pt" lang="pt-BR">Português</button>
+    </p>
+  </footer>
   <script type="module" src="scripts/reveal.js"></script>
 </body>
 </html>

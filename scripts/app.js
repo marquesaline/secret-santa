@@ -8,6 +8,8 @@ import {
   hasRestriction,
   toggleRestriction,
 } from "./group.js";
+import { dateLocale, t, tCount } from "./i18n.js";
+import { initPageLocale } from "./page-locale.js";
 import { validateParticipants } from "./restriction-validator.js";
 import { drawSecretSanta } from "./secret-santa-draw.js";
 import { buildRevealUrl } from "./share-link.js";
@@ -27,7 +29,7 @@ function activeGroup() {
 
 function persist() {
   if (saveData(storage, data)) return;
-  showNotice("Could not save to this browser. Download a backup so you don't lose your data.");
+  showNotice(t("saveFailed"));
 }
 
 function announce(message) {
@@ -92,30 +94,23 @@ function renderRestrictions(group) {
   list.replaceChildren(...panels);
   const ruleCount = Object.values(group.restrictions).flat().length;
   byId("restriction-count").hidden = ruleCount === 0;
-  byId("restriction-count").textContent = `${ruleCount} ${ruleCount === 1 ? "rule" : "rules"}`;
+  byId("restriction-count").textContent = tCount("ruleCount", ruleCount);
 }
 
 function renderDrawForm(group) {
   byId("avoid-draws").value = String(group.avoidLastDraws);
-  byId("draw-summary").textContent = describeAvoidedDraws(group.avoidLastDraws);
-  byId("avoid-badge").textContent = group.avoidLastDraws === 1 ? "last draw" : `last ${group.avoidLastDraws} draws`;
-}
-
-function describeAvoidedDraws(avoidLastDraws) {
-  if (avoidLastDraws === 1) {
-    return "Nobody gets the same person they got in the last draw. Raise the number below to also avoid earlier draws.";
-  }
-  return `Nobody gets anyone they got in the last ${avoidLastDraws} draws.`;
+  byId("draw-summary").textContent = tCount("avoidSummary", group.avoidLastDraws);
+  byId("avoid-badge").textContent = tCount("avoidBadge", group.avoidLastDraws);
 }
 
 function renderDrawResult(group) {
   const [latestDraw] = group.history;
-  byId("draw-submit").textContent = latestDraw ? "🎁 New draw" : "🎁 Draw names";
+  byId("draw-submit").textContent = latestDraw ? t("newDraw") : t("drawNames");
   byId("draw-result").hidden = !latestDraw;
   if (!latestDraw) return;
-  byId("draw-result-heading").textContent = `Send the links · ${drawLabel(latestDraw)}`;
+  byId("draw-result-heading").textContent = t("linksHeading", { date: drawLabel(latestDraw, dateLocale()) });
   const items = Object.entries(latestDraw.pairs).map(([giver, receiver]) => {
-    const payload = { giver, receiver, groupName: group.name, drawName: drawLabel(latestDraw), giftValue: group.giftValue };
+    const payload = { giver, receiver, groupName: group.name, drawDate: latestDraw.createdAt, giftValue: group.giftValue };
     return resultItem({ giver, link: buildRevealUrl(window.location.href, payload) });
   });
   byId("result-list").replaceChildren(...items);
@@ -154,7 +149,7 @@ function handleGiftValueChange(event) {
 }
 
 function handleRenameGroup() {
-  const name = window.prompt("New group name:", activeGroup()?.name ?? "");
+  const name = window.prompt(t("renamePrompt"), activeGroup()?.name ?? "");
   if (!name?.trim()) return;
   updateActiveGroup((group) => ({ ...group, name: name.trim() }));
 }
@@ -167,10 +162,9 @@ function goHome() {
 
 function handleDeleteGroup(groupId) {
   const group = data.groups.find((candidate) => candidate.id === groupId);
-  const message = `Delete "${group.name}" with all its people, rules and past draws? Download a backup first if you want to keep it.`;
-  if (!window.confirm(message)) return;
+  if (!window.confirm(t("deleteGroupConfirm", { name: group.name }))) return;
   commit({ data: { ...data, groups: data.groups.filter((candidate) => candidate.id !== groupId) } });
-  announce(`Group ${group.name} deleted.`);
+  announce(t("groupDeleted", { name: group.name }));
   byId("new-group-name").focus();
 }
 
@@ -178,7 +172,7 @@ function handleAddParticipant(event) {
   event.preventDefault();
   const input = byId("participant-name");
   const duplicate = hasParticipant(activeGroup(), input.value);
-  showNotice(duplicate ? `${input.value.trim()} is already in the group.` : "");
+  showNotice(duplicate ? t("duplicateParticipant", { name: input.value.trim() }) : "");
   updateActiveGroup((group) => addParticipant(group, input.value));
   input.value = "";
   input.focus();
@@ -188,7 +182,7 @@ function handleParticipantListClick(event) {
   const name = event.target.dataset.removeParticipant;
   if (!name) return;
   updateActiveGroup((group) => removeParticipant(group, name));
-  announce(`${name} removed.`);
+  announce(t("participantRemoved", { name }));
   byId("participant-name").focus();
 }
 
@@ -198,7 +192,7 @@ function handleRestrictionToggle(event) {
   const mutual = byId("restriction-mutual").checked;
   updateActiveGroup((group) => toggleRestriction(group, { giver, receiver, mutual }));
   const blocked = hasRestriction(activeGroup(), { giver, receiver });
-  announce(blocked ? `${giver} can't get ${receiver}.` : `${giver} can get ${receiver} again.`);
+  announce(t(blocked ? "ruleOn" : "ruleOff", { giver, receiver }));
   focusRestrictionToggle({ giver, receiver });
 }
 
@@ -217,37 +211,38 @@ function handleAvoidDrawsChange(event) {
 
 function drawPairs(group, previousDraws) {
   const errors = validateParticipants(group.participants);
-  if (errors.length > 0) return { ok: false, reason: errors.join(" ") };
+  if (errors.length > 0) return { ok: false, message: errors.map(({ key, params }) => t(key, params)).join(" ") };
   const blockedPairs = getBlockedPairs({ history: previousDraws, avoidLastDraws: group.avoidLastDraws });
-  return drawSecretSanta({ participants: group.participants, restrictions: group.restrictions, blockedPairs });
+  const result = drawSecretSanta({ participants: group.participants, restrictions: group.restrictions, blockedPairs });
+  if (result.ok) return result;
+  return { ok: false, message: t(result.reason.key, result.reason.params) };
 }
 
 function handleNewDraw() {
   const group = activeGroup();
-  const question = "Start a new draw? The current one moves to Past draws, and nobody will get the same person again.";
-  if (group.history.length > 0 && !window.confirm(question)) return;
+  if (group.history.length > 0 && !window.confirm(t("newDrawConfirm"))) return;
   const result = drawPairs(group, group.history);
   if (!result.ok) {
-    commit({ message: result.reason });
+    commit({ message: result.message });
     return;
   }
   const draw = createDraw({ pairs: result.pairs });
   updateActiveGroup((current) => ({ ...current, history: addDraw(current.history, draw) }), {
-    message: "Names drawn and saved! Copy each person's link below.",
+    message: t("drawSaved"),
   });
 }
 
 // Redoing replaces the latest draw, so it must not be blocked by its own pairs.
 function handleRedoDraw() {
   const [latestDraw, ...previousDraws] = activeGroup().history;
-  if (!window.confirm(`Redo the ${drawLabel(latestDraw)} draw? Links you already sent will stop matching.`)) return;
+  if (!window.confirm(t("redoConfirm", { date: drawLabel(latestDraw, dateLocale()) }))) return;
   const result = drawPairs(activeGroup(), previousDraws);
   if (!result.ok) {
-    commit({ message: result.reason });
+    commit({ message: result.message });
     return;
   }
   updateActiveGroup((group) => ({ ...group, history: replaceDraw(group.history, { ...latestDraw, pairs: result.pairs }) }), {
-    message: "Draw redone and saved. Send everyone their new link below.",
+    message: t("redoSaved"),
   });
 }
 
@@ -262,20 +257,21 @@ function revealMatches(button) {
   if (!pairList.hidden) {
     pairList.hidden = true;
     button.setAttribute("aria-expanded", "false");
-    button.textContent = "Show matches";
+    button.textContent = t("showMatches");
     return;
   }
-  if (!window.confirm("This shows who got whom. If you're taking part, it spoils your surprise. Show anyway?")) return;
+  if (!window.confirm(t("showMatchesConfirm"))) return;
   pairList.hidden = false;
   button.setAttribute("aria-expanded", "true");
-  button.textContent = "Hide matches";
+  button.textContent = t("hideMatches");
 }
 
 function deleteDraw(drawId) {
   const draw = activeGroup().history.find((entry) => entry.id === drawId);
-  if (!window.confirm(`Delete the ${drawLabel(draw)} draw? The next draw won't know who got whom in it.`)) return;
+  const date = drawLabel(draw, dateLocale());
+  if (!window.confirm(t("deleteDrawConfirm", { date }))) return;
   updateActiveGroup((group) => ({ ...group, history: removeDraw(group.history, drawId) }));
-  announce(`The ${drawLabel(draw)} draw was deleted.`);
+  announce(t("drawDeleted", { date }));
   byId(activeGroup().history.length > 0 ? "history-heading" : "draw-submit").focus();
 }
 
@@ -284,7 +280,7 @@ async function handleCopyClick(event) {
   if (!link) return;
   try {
     await navigator.clipboard.writeText(link);
-    flashCopied(event.target, `Link for ${giver} copied.`);
+    flashCopied(event.target, t("linkCopied", { name: giver }));
   } catch (error) {
     console.warn("Clipboard unavailable; selecting the link for manual copy.", error);
     event.target.previousElementSibling.select();
@@ -293,7 +289,7 @@ async function handleCopyClick(event) {
 
 function flashCopied(button, message) {
   const original = button.textContent;
-  button.textContent = "Copied!";
+  button.textContent = t("copied");
   announce(message);
   setTimeout(() => {
     button.textContent = original;
@@ -317,12 +313,12 @@ async function handleImport(event) {
   if (!file) return;
   try {
     const imported = parseData(await file.text());
-    if (!window.confirm("Restoring replaces all groups and past draws in this browser. Continue?")) return;
+    if (!window.confirm(t("restoreConfirm"))) return;
     showNotice("");
     commit({ data: imported });
   } catch (error) {
     console.warn("Backup restore failed.", error);
-    showNotice("Could not restore: this file is not a Secret Santa backup downloaded from this site.");
+    showNotice(t("restoreFailed"));
   }
 }
 
@@ -346,5 +342,13 @@ function bindEvents() {
   byId("import-file").addEventListener("change", handleImport);
 }
 
+// Messages already on screen were written in the previous language, so they are cleared on switch.
+function handleLocaleChange() {
+  setDrawMessage("");
+  showNotice("");
+  render();
+}
+
+initPageLocale({ storage, onChange: handleLocaleChange });
 bindEvents();
 render();

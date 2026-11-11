@@ -2,6 +2,7 @@ export const DEFAULT_AVOID_LAST_DRAWS = 1;
 
 const ID_RADIX = 36;
 const DRAW_DATE_FORMAT = { month: "short", day: "numeric", year: "numeric" };
+const DEFAULT_DATE_LOCALE = "en-US";
 
 // History is always kept newest first.
 export function getBlockedPairs({ history, avoidLastDraws = DEFAULT_AVOID_LAST_DRAWS }) {
@@ -20,11 +21,11 @@ export function createDraw({ pairs, now = new Date() }) {
   return { id, createdAt: now.toISOString(), pairs };
 }
 
-// A draw is shown by the date it was made, e.g. "Nov 11, 2026".
-export function drawLabel(draw) {
+// A draw is shown by the date it was made, e.g. "Nov 11, 2026" or "11 de nov. de 2026".
+export function drawLabel(draw, locale = DEFAULT_DATE_LOCALE) {
   const date = new Date(draw.createdAt);
-  if (Number.isNaN(date.getTime())) return "Unknown date";
-  return date.toLocaleDateString("en-US", DRAW_DATE_FORMAT);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString(locale, DRAW_DATE_FORMAT);
 }
 
 export function addDraw(history, draw) {

@@ -1,4 +1,5 @@
 import { drawLabel } from "./draw-history.js";
+import { dateLocale, t, tCount } from "./i18n.js";
 
 export function createElement(tag, { className, text, attributes = {} } = {}, children = []) {
   const element = document.createElement(tag);
@@ -15,7 +16,7 @@ export function participantItem(name) {
     createElement("button", {
       className: "chip-remove",
       text: "×",
-      attributes: { type: "button", "data-remove-participant": name, "aria-label": `Remove ${name}` },
+      attributes: { type: "button", "data-remove-participant": name, "aria-label": t("removeParticipant", { name }) },
     }),
   ]);
 }
@@ -24,13 +25,13 @@ export function restrictionPanel({ giver, participants, blocked, open }) {
   const toggles = participants
     .filter((receiver) => receiver !== giver)
     .map((receiver) => restrictionToggle({ giver, receiver, pressed: blocked.includes(receiver) }));
-  const summaryText = blocked.length > 0 ? `can't get ${blocked.join(", ")}` : "can get anyone";
+  const summaryText = blocked.length > 0 ? t("cantGetList", { names: blocked.join(", ") }) : t("canGetAnyone");
   const panel = createElement("details", { className: "restriction-panel", attributes: { "data-giver": giver } }, [
     createElement("summary", {}, [
       createElement("strong", { text: giver }),
       createElement("span", { className: "muted", text: ` — ${summaryText}` }),
     ]),
-    createElement("p", { className: "hint", text: `${giver} can't get:` }),
+    createElement("p", { className: "hint", text: t("cantGetPrompt", { name: giver }) }),
     createElement("div", { className: "chip-list" }, toggles),
   ]);
   panel.open = open;
@@ -46,7 +47,7 @@ function restrictionToggle({ giver, receiver, pressed }) {
       "data-giver": giver,
       "data-receiver": receiver,
       "aria-pressed": String(pressed),
-      "aria-label": `${giver} can't get ${receiver}`,
+      "aria-label": t("ruleToggleLabel", { giver, receiver }),
     },
   });
 }
@@ -56,19 +57,19 @@ export function resultItem({ giver, link }) {
     createElement("strong", { text: giver }),
     createElement("input", {
       className: "link-input",
-      attributes: { type: "text", readonly: "", value: link, "aria-label": `Private link for ${giver}` },
+      attributes: { type: "text", readonly: "", value: link, "aria-label": t("privateLinkFor", { name: giver }) },
     }),
     createElement("button", {
-      text: "Copy link",
-      attributes: { type: "button", "data-copy-link": link, "data-giver": giver, "aria-label": `Copy link for ${giver}` },
+      text: t("copyLink"),
+      attributes: { type: "button", "data-copy-link": link, "data-giver": giver, "aria-label": t("copyLinkFor", { name: giver }) },
     }),
   ]);
 }
 
 export function groupItem(group) {
   const drawCount = group.history.length;
-  const draws = drawCount === 1 ? "1 draw" : `${drawCount} draws`;
-  const details = `${group.participants.length} people${drawCount > 0 ? ` · ${draws}` : ""}`;
+  const people = tCount("people", group.participants.length);
+  const details = drawCount > 0 ? `${people} · ${tCount("draws", drawCount)}` : people;
   return createElement("li", { className: "list-row" }, [
     createElement("span", {}, [
       createElement("strong", { text: group.name }),
@@ -76,36 +77,36 @@ export function groupItem(group) {
     ]),
     createElement("span", { className: "row" }, [
       createElement("button", {
-        text: "Open",
-        attributes: { type: "button", "data-open-group": group.id, "aria-label": `Open ${group.name}` },
+        text: t("open"),
+        attributes: { type: "button", "data-open-group": group.id, "aria-label": t("openGroup", { name: group.name }) },
       }),
       createElement("button", {
         className: "danger",
-        text: "Delete",
-        attributes: { type: "button", "data-delete-group": group.id, "aria-label": `Delete ${group.name}` },
+        text: t("delete"),
+        attributes: { type: "button", "data-delete-group": group.id, "aria-label": t("deleteGroupLabel", { name: group.name }) },
       }),
     ]),
   ]);
 }
 
 export function historyItem(entry) {
-
+  const date = drawLabel(entry, dateLocale());
   const pairs = Object.entries(entry.pairs).map(([giver, receiver]) =>
     createElement("li", { text: `${giver} → ${receiver}` }),
   );
   const pairList = createElement("ul", { className: "pair-list", attributes: { id: `pairs-${entry.id}`, hidden: "" } }, pairs);
   return createElement("li", { className: "history-item" }, [
     createElement("div", { className: "list-row" }, [
-      createElement("strong", { text: `${drawLabel(entry)} · ${pairs.length} people` }),
+      createElement("strong", { text: `${date} · ${tCount("people", pairs.length)}` }),
       createElement("span", { className: "row" }, [
         createElement("button", {
-          text: "Show matches",
+          text: t("showMatches"),
           attributes: { type: "button", "data-show-draw": entry.id, "aria-controls": pairList.id, "aria-expanded": "false" },
         }),
         createElement("button", {
           className: "danger",
-          text: "Delete",
-          attributes: { type: "button", "data-delete-draw": entry.id, "aria-label": `Delete the ${drawLabel(entry)} draw` },
+          text: t("delete"),
+          attributes: { type: "button", "data-delete-draw": entry.id, "aria-label": t("deleteDrawLabel", { date }) },
         }),
       ]),
     ]),

@@ -8,7 +8,7 @@ test("validateParticipants requires a minimum number of people", () => {
 
 test("validateParticipants flags duplicates ignoring case and spaces", () => {
   const errors = validateParticipants(["Ana", "Pedro", " ana "]);
-  assert(errors.some((error) => error.includes("Duplicate")), errors.join());
+  assertEqual(errors, [{ key: "duplicateNames", params: { names: " ana " } }]);
 });
 
 test("buildAllowedRecipients excludes self, restrictions and blocked pairs", () => {

@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Secret Santa</title>
+  <title data-i18n="pageTitle">Secret Santa</title>
   <meta name="description" content="Draw Secret Santa names with custom rules and no repeats from previous draws. Everything stays in your browser.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
   <header class="site-header">
-    <h1><a href="./" id="home-link" class="home-link">🎁 Secret Santa</a></h1>
-    <p class="tagline">Draw names for your gift exchange. No repeats from the last draw, and your data stays in this browser.</p>
+    <h1><a href="./" id="home-link" class="home-link" data-i18n="siteTitle">🎁 Secret Santa</a></h1>
+    <p class="tagline" data-i18n="tagline">Draw names for your gift exchange. No repeats from the last draw, and your data stays in this browser.</p>
   </header>
 
   <main class="container">
@@ -19,38 +19,38 @@
     <p id="notice" class="notice" role="alert" hidden></p>
 
     <section id="home" class="card" hidden>
-      <h2>Create a group</h2>
+      <h2 data-i18n="createGroupTitle">Create a group</h2>
       <form id="new-group-form" class="row">
-        <label for="new-group-name" class="visually-hidden">Group name</label>
-        <input id="new-group-name" type="text" placeholder="Group name (e.g. Family Christmas)" maxlength="60" required>
-        <button type="submit">Create group</button>
+        <label for="new-group-name" class="visually-hidden" data-i18n="groupNameLabel">Group name</label>
+        <input id="new-group-name" type="text" placeholder="Group name (e.g. Family Christmas)" data-i18n-placeholder="groupNamePlaceholder" maxlength="60" required>
+        <button type="submit" data-i18n="createGroupButton">Create group</button>
       </form>
       <div id="saved-groups" hidden>
-        <h3>Your groups</h3>
+        <h3 data-i18n="yourGroups">Your groups</h3>
         <ul id="group-list" class="plain-list"></ul>
       </div>
     </section>
 
     <div id="group-content" hidden>
       <section class="card">
-        <h2>Group</h2>
+        <h2 data-i18n="groupTitle">Group</h2>
         <div class="row">
           <strong id="group-name" class="group-name"></strong>
-          <button type="button" id="rename-group" aria-label="Rename group">Rename</button>
+          <button type="button" id="rename-group" aria-label="Rename group" data-i18n-aria-label="renameGroupLabel" data-i18n="rename">Rename</button>
         </div>
         <label class="field" for="gift-value">
-          <span>Minimum gift value <span class="muted">(optional)</span></span>
-          <input id="gift-value" type="text" placeholder="e.g. R$ 50" maxlength="40">
+          <span><span data-i18n="giftValueLabel">Minimum gift value</span> <span class="muted" data-i18n="optional">(optional)</span></span>
+          <input id="gift-value" type="text" placeholder="e.g. R$ 50" data-i18n-placeholder="giftValuePlaceholder" maxlength="40">
         </label>
-        <p class="hint">If filled in, everyone sees it when they open their link.</p>
+        <p class="hint" data-i18n="giftValueHint">If filled in, everyone sees it when they open their link.</p>
       </section>
 
       <section class="card">
-        <h2>Who's taking part <span id="participant-count" class="badge"></span></h2>
+        <h2><span data-i18n="participantsTitle">Who's taking part</span> <span id="participant-count" class="badge"></span></h2>
         <form id="participant-form" class="row">
-          <label for="participant-name" class="visually-hidden">Participant name</label>
-          <input id="participant-name" type="text" placeholder="Add a name" maxlength="40" required>
-          <button type="submit">Add</button>
+          <label for="participant-name" class="visually-hidden" data-i18n="participantNameLabel">Participant name</label>
+          <input id="participant-name" type="text" placeholder="Add a name" data-i18n-placeholder="addNamePlaceholder" maxlength="40" required>
+          <button type="submit" data-i18n="add">Add</button>
         </form>
         <ul id="participant-list" class="chip-list"></ul>
       </section>
@@ -61,57 +61,68 @@
       </div>
 
       <section id="draw-result" class="card" hidden>
-        <h2 id="draw-result-heading">Send the links</h2>
-        <p class="hint">Send each person their private link. It shows only who they got, and names stay hidden here so you can take part too.</p>
+        <h2 id="draw-result-heading"></h2>
+        <p class="hint" data-i18n="linksHint">Send each person their private link. It shows only who they got, and names stay hidden here so you can take part too.</p>
         <ul id="result-list" class="plain-list"></ul>
-        <button type="button" id="redo-draw" class="redo-button">Redo this draw</button>
+        <button type="button" id="redo-draw" class="redo-button" data-i18n="redoDraw">Redo this draw</button>
       </section>
 
       <details class="card advanced-card">
-        <summary>Who can't get whom <span class="muted">(optional)</span> <span id="restriction-count" class="badge" hidden></span></summary>
-        <p class="hint"> Tap a person, then tap everyone they can't get — for example, their partner.</p>
-        <label class="inline"><input type="checkbox" id="restriction-mutual" checked> Apply both ways (if Ana can't get Pedro, Pedro can't get Ana)</label>
+        <summary><span data-i18n="rulesTitle">Who can't get whom</span> <span class="muted" data-i18n="optional">(optional)</span> <span id="restriction-count" class="badge" hidden></span></summary>
+        <p class="hint" data-i18n="rulesHint">Tap a person, then tap everyone they can't get — for example, their partner.</p>
+        <label class="inline"><input type="checkbox" id="restriction-mutual" checked> <span data-i18n="rulesMutual">Apply both ways (if Ana can't get Pedro, Pedro can't get Ana)</span></label>
         <ul id="restriction-list" class="plain-list"></ul>
       </details>
 
       <details class="card advanced-card">
-        <summary>Previous draws <span class="muted">(optional)</span> <span id="avoid-badge" class="badge"></span></summary>
+        <summary><span data-i18n="previousDrawsTitle">Previous draws</span> <span class="muted" data-i18n="optional">(optional)</span> <span id="avoid-badge" class="badge"></span></summary>
         <p id="draw-summary" class="hint"></p>
         <div class="row">
-          <label class="inline">Don't repeat who people got in the last
-            <input id="avoid-draws" type="number" min="1" max="10"> draw(s)
+          <label class="inline"><span data-i18n="avoidDrawsBefore">Don't repeat who people got in the last</span>
+            <input id="avoid-draws" type="number" min="1" max="10"> <span data-i18n="avoidDrawsAfter">draw(s)</span>
           </label>
         </div>
       </details>
 
       <section id="history-section" class="card" hidden>
-        <h2 id="history-heading" tabindex="-1">Past draws</h2>
-        <p class="hint">Saved so the next draw won't repeat the same pairs. Matches stay hidden unless you choose to see them.</p>
+        <h2 id="history-heading" tabindex="-1" data-i18n="pastDrawsTitle">Past draws</h2>
+        <p class="hint" data-i18n="pastDrawsHint">Saved so the next draw won't repeat the same pairs. Matches stay hidden unless you choose to see them.</p>
         <ul id="history-list" class="plain-list"></ul>
       </section>
     </div>
 
     <details class="card advanced-card">
-      <summary>Save a copy of your data</summary>
-      <p class="hint">
+      <summary data-i18n="backupTitle">Save a copy of your data</summary>
+      <p class="hint" data-i18n="backupHint">
         Your groups and past draws are saved only in this browser. If you clear your browser data or switch devices,
         they are gone. Download a backup file to keep them safe, and restore it here whenever you need.
       </p>
       <div class="row">
-        <button type="button" id="export-data">Download backup</button>
-        <button type="button" id="import-data">Restore from backup</button>
+        <button type="button" id="export-data" data-i18n="downloadBackup">Download backup</button>
+        <button type="button" id="import-data" data-i18n="restoreBackup">Restore from backup</button>
         <input id="import-file" type="file" accept="application/json,.json" hidden>
       </div>
-      <p class="hint">Restore only accepts a backup file downloaded from this site.</p>
+      <p class="hint" data-i18n="restoreHint">Restore only accepts a backup file downloaded from this site.</p>
     </details>
 
     <section id="start-over-section" class="start-over" hidden>
-      <button type="button" id="start-over">Start over</button>
-      <p class="hint">Go back to create a new group. This group stays saved.</p>
+      <button type="button" id="start-over" data-i18n="startOver">Start over</button>
+      <p class="hint" data-i18n="startOverHint">Go back to create a new group. This group stays saved.</p>
     </section>
   </main>
 
-  <footer class="site-footer">Made with <span role="img" aria-label="love">❤️</span> by Aline Marques</footer>
+  <footer class="site-footer">
+    <p>
+      <span data-i18n="madeWith">Made with</span>
+      <span role="img" aria-label="love" data-i18n-aria-label="love">❤️</span>
+      <span data-i18n="by">by</span> Aline Marques
+    </p>
+    <p class="language-switch" role="group" aria-label="Language" data-i18n-aria-label="languageLabel">
+      <button type="button" data-locale="en" lang="en">English</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" data-locale="pt" lang="pt-BR">Português</button>
+    </p>
+  </footer>
   <script type="module" src="scripts/app.js"></script>
 </body>
 </html>

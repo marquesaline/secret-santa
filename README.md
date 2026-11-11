@@ -15,6 +15,10 @@ A static Secret Santa app, meant to be hosted on GitHub Pages. You can add custo
 - **Gift value:** an optional minimum gift value is shown on every reveal page.
 - **Past draws:** matches stay hidden unless the organizer explicitly chooses to see them.
 - **Backup:** download a backup file and restore it on another browser or device.
+- **Languages:** English and Brazilian Portuguese.
+  - The language is picked from the browser automatically, and a switch in the footer lets anyone change it. The choice is remembered.
+  - Each participant's reveal page follows *their* browser language, not the organizer's.
+  - Dates are formatted for the chosen language ("Dec 24, 2026" / "24 de dez. de 2026").
 
 ## Draw rules
 
@@ -37,6 +41,9 @@ scripts/
   group.js                       Participants, rules and gift value
   storage.js                     localStorage persistence, backup validation and migration
   share-link.js                  Encodes/decodes reveal links
+  messages.js                    All user-facing text, in English and Portuguese
+  i18n.js                        Language detection and translation helpers (t, tCount)
+  page-locale.js                 Translates the static HTML and runs the language switch
   views.js                       DOM helpers
   app.js                         Organizer page wiring
   reveal.js                      Reveal page wiring
@@ -70,6 +77,18 @@ Backups and `localStorage` use the same JSON format (schema version 2):
 History is stored newest first, and each draw is shown by the date it was made (`createdAt`), e.g. "Dec 24, 2026".
 
 Version 1 data, which kept one draw per year and used `avoidLastYears`, is migrated automatically when loaded or restored. Each yearly entry becomes a draw dated by when it was saved.
+
+## Translations
+
+All text lives in [scripts/messages.js](scripts/messages.js).
+
+- **Static HTML:** elements mark their text with `data-i18n="key"`, or `data-i18n-placeholder` / `data-i18n-aria-label` for attributes.
+- **Generated text:** the scripts call `t("key", { placeholder })`, or `tCount("key", count)` for words that change between singular and plural (keys ending in `.one` / `.other`).
+- **Logic modules:** the draw and the validator return message keys, not sentences, so they stay language-independent.
+
+To add a language, add a dictionary to `messages.js` and list it in `SUPPORTED_LOCALES`, `DATE_LOCALES` and `HTML_LANGS` in `i18n.js`. Then add a button to the footer switch on both pages.
+
+The test suite fails if any key or `{placeholder}` is missing from a language.
 
 ## Running locally
 

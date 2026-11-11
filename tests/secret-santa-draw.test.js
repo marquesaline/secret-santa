@@ -52,19 +52,17 @@ test("draw finds the only valid combination when constraints are tight", () => {
 test("draw reports when a giver has no options", () => {
   const restrictions = { A: ["B", "C"] };
   const result = drawSecretSanta({ participants: ["A", "B", "C"], restrictions });
-  assert(!result.ok);
-  assert(result.reason.includes("A"), result.reason);
+  assertEqual(result.reason, { key: "noOneLeft", params: { names: "A" } });
 });
 
 test("draw reports when nobody can draw a receiver", () => {
   const restrictions = { A: ["C"], B: ["C"] };
   const result = drawSecretSanta({ participants: ["A", "B", "C"], restrictions });
-  assert(!result.ok);
-  assert(result.reason.includes("C"), result.reason);
+  assertEqual(result.reason, { key: "noOneCanGet", params: { names: "C" } });
 });
 
 test("draw reports impossible combinations that need backtracking to detect", () => {
   const restrictions = { A: ["B", "C"], B: ["A", "C"], C: ["A", "B"] };
   const result = drawSecretSanta({ participants: ["A", "B", "C", "D", "E"], restrictions });
-  assert(!result.ok, "A, B and C all compete for only D and E");
+  assertEqual(result.reason.key, "impossible", "A, B and C all compete for only D and E");
 });

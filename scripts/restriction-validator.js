@@ -7,11 +7,11 @@ export function normalizeName(name) {
 export function validateParticipants(participants) {
   const errors = [];
   if (participants.length < MINIMUM_PARTICIPANTS) {
-    errors.push(`Add at least ${MINIMUM_PARTICIPANTS} people to draw names.`);
+    errors.push({ key: "tooFewPeople", params: { count: MINIMUM_PARTICIPANTS } });
   }
   const duplicates = findDuplicateNames(participants);
   if (duplicates.length > 0) {
-    errors.push(`Duplicate names: ${duplicates.join(", ")}. Each name must be unique.`);
+    errors.push({ key: "duplicateNames", params: { names: duplicates.join(", ") } });
   }
   return errors;
 }

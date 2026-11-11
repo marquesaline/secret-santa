@@ -23,18 +23,18 @@ export function drawSecretSanta({ participants, restrictions = {}, blockedPairs 
   const state = createSearchState({ participants, allowedRecipients, random });
   const found = assign(state, 0);
   if (state.steps > MAX_SEARCH_STEPS) {
-    return { ok: false, reason: "There are too many rules to find a draw. Try removing some." };
+    return { ok: false, reason: { key: "tooComplex", params: {} } };
   }
-  if (!found) return { ok: false, reason: "These rules make it impossible to draw names. Try removing a rule." };
+  if (!found) return { ok: false, reason: { key: "impossible", params: {} } };
   const pairs = Object.fromEntries(participants.map((giver) => [giver, state.pairs[giver]]));
   return { ok: true, pairs };
 }
 
 function describeObviousBlocker(allowedRecipients) {
   const stuckGivers = findGiversWithoutOptions(allowedRecipients);
-  if (stuckGivers.length > 0) return `No one is left for ${stuckGivers.join(", ")} to get. Try removing a rule.`;
+  if (stuckGivers.length > 0) return { key: "noOneLeft", params: { names: stuckGivers.join(", ") } };
   const unreachable = findUnreachableReceivers(allowedRecipients);
-  if (unreachable.length > 0) return `No one is allowed to get ${unreachable.join(", ")}. Try removing a rule.`;
+  if (unreachable.length > 0) return { key: "noOneCanGet", params: { names: unreachable.join(", ") } };
   return null;
 }
 

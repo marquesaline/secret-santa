@@ -5,6 +5,7 @@ import "./draw-history.test.js";
 import "./group.test.js";
 import "./storage.test.js";
 import "./share-link.test.js";
+import "./i18n.test.js";
 import { runTests } from "./test-runner.js";
 
 globalThis.console = globalThis.console ?? { log: print, warn: () => {} };

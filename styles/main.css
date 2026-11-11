@@ -294,3 +294,8 @@ body > main { width: 100%; }
 .site-footer { margin-top: auto; }
 
 .redo-button { margin-top: 12px; font-size: 0.9rem; }
+
+.site-footer p { margin: 0; }
+.site-footer .language-switch { margin-top: 8px; display: flex; justify-content: center; align-items: center; gap: 4px; }
+.language-switch button { min-height: 36px; padding: 4px 10px; border: none; background: none; color: var(--color-muted); font-size: 0.9rem; }
+.language-switch button[aria-pressed="true"] { color: var(--color-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }

@@ -40,8 +40,13 @@ test("drawLabel shows the date the draw was made", () => {
   assertEqual(drawLabel(createDraw({ pairs: {}, now: new Date(2026, 10, 11) })), "Nov 11, 2026");
 });
 
-test("drawLabel falls back when the date is unreadable", () => {
-  assertEqual(drawLabel({ createdAt: "not a date" }), "Unknown date");
+test("drawLabel formats the date for the given locale", () => {
+  const draw = createDraw({ pairs: {}, now: new Date(2026, 10, 11) });
+  assertEqual(drawLabel(draw, "pt-BR"), "11 de nov. de 2026");
+});
+
+test("drawLabel is empty when the date is unreadable", () => {
+  assertEqual(drawLabel({ createdAt: "not a date" }), "");
 });
 
 test("addDraw puts the new draw first", () => {
