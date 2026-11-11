@@ -90,16 +90,6 @@ To add a language, add a dictionary to `messages.js` and list it in `SUPPORTED_L
 
 The test suite fails if any key or `{placeholder}` is missing from a language.
 
-## Running locally
-
-ES modules don't load from `file://`, so serve the folder:
-
-```sh
-python3 -m http.server 8000
-```
-
-Then open <http://localhost:8000>.
-
 ## Tests
 
 Run from the terminal on macOS (uses the built-in JavaScriptCore shell, no install needed):
