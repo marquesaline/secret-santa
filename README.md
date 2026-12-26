@@ -10,6 +10,7 @@ A static Secret Santa app, meant to be hosted on GitHub Pages. You can add custo
   - **New draw** starts another draw and keeps the previous one.
   - **Redo this draw** replaces the latest draw, for example after someone joins or leaves.
 - **No repeats:** matches from the last _N_ draws are avoided (configurable per group, default 1).
+- **No swaps:** two people never get each other, so the draw mixes everyone instead of splitting into pairs (on by default, configurable per group).
 - **Draw algorithm:** backtracking with Fisher–Yates shuffling. It reports when no valid combination exists and **never** relaxes a rule to finish.
 - **Private links:** each participant gets a private reveal link (copied with one click), so the organizer can take part too. The links for the latest draw are always available.
 - **Gift value:** an optional minimum gift value is shown on every reveal page.
@@ -27,6 +28,7 @@ A static Secret Santa app, meant to be hosted on GitHub Pages. You can add custo
 3. Nobody gets themselves.
 4. Custom rules are always respected.
 5. Nobody gets someone they got in the last _N_ draws.
+6. No swaps: if Ana gets Pedro, Pedro can't get Ana. This is on by default and can be turned off per group (under "Who can't get whom"), for example when a small or heavily restricted group has no other way to draw.
 
 ## Project structure
 
@@ -65,6 +67,7 @@ Backups and `localStorage` use the same JSON format (schema version 2):
       "participants": ["Ana", "Pedro", "Maria"],
       "restrictions": { "Ana": ["Pedro"], "Pedro": ["Ana"] },
       "avoidLastDraws": 1,
+      "avoidSwaps": true,
       "giftValue": "R$ 50",
       "history": [
         { "id": "…", "createdAt": "2026-12-24T…", "pairs": { "Ana": "Maria" } }
@@ -75,6 +78,8 @@ Backups and `localStorage` use the same JSON format (schema version 2):
 ```
 
 History is stored newest first, and each draw is shown by the date it was made (`createdAt`), e.g. "Dec 24, 2026".
+
+Groups saved before `avoidSwaps` existed get it turned on when loaded or restored.
 
 Version 1 data, which kept one draw per year and used `avoidLastYears`, is migrated automatically when loaded or restored. Each yearly entry becomes a draw dated by when it was saved.
 

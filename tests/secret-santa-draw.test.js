@@ -66,3 +66,39 @@ test("draw reports impossible combinations that need backtracking to detect", ()
   const result = drawSecretSanta({ participants: ["A", "B", "C", "D", "E"], restrictions });
   assertEqual(result.reason.key, "impossible", "A, B and C all compete for only D and E");
 });
+
+function hasSwap(pairs) {
+  return Object.entries(pairs).some(([giver, receiver]) => pairs[receiver] === giver);
+}
+
+test("draw with avoidSwaps never pairs two people with each other", () => {
+  for (let run = 0; run < REPEATED_RUNS; run += 1) {
+    const result = drawSecretSanta({ participants: FAMILY, avoidSwaps: true, random: seededRandom(run + 1) });
+    assert(result.ok, result.reason);
+    assertValidDraw({ participants: FAMILY, pairs: result.pairs });
+    assert(!hasSwap(result.pairs), `swap found in ${JSON.stringify(result.pairs)}`);
+  }
+});
+
+test("draw with avoidSwaps still respects restrictions for two couples", () => {
+  const restrictions = { A: ["B"], B: ["A"], C: ["D"], D: ["C"] };
+  for (let run = 0; run < REPEATED_RUNS; run += 1) {
+    const result = drawSecretSanta({ participants: ["A", "B", "C", "D"], restrictions, avoidSwaps: true, random: seededRandom(run + 1) });
+    assert(result.ok, result.reason);
+    assertValidDraw({ participants: ["A", "B", "C", "D"], pairs: result.pairs, forbidden: restrictions });
+    assert(!hasSwap(result.pairs), `swap found in ${JSON.stringify(result.pairs)}`);
+  }
+});
+
+test("draw allows swaps when avoidSwaps is off", () => {
+  const restrictions = { A: ["C", "D"], B: ["C", "D"] };
+  const result = drawSecretSanta({ participants: ["A", "B", "C", "D"], restrictions, random: seededRandom(5) });
+  assertEqual(result.pairs.A, "B");
+  assertEqual(result.pairs.B, "A");
+});
+
+test("draw reports when only swaps would work", () => {
+  const restrictions = { A: ["C", "D"], B: ["C", "D"] };
+  const result = drawSecretSanta({ participants: ["A", "B", "C", "D"], restrictions, avoidSwaps: true });
+  assertEqual(result.reason, { key: "impossibleWithoutSwaps", params: {} });
+});

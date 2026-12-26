@@ -68,3 +68,21 @@ test("parseData opens the home screen when the active group id is unknown", () =
   const data = { ...sampleData(), activeGroupId: "missing" };
   assertEqual(parseData(JSON.stringify(data)).activeGroupId, null);
 });
+
+test("parseData turns on avoidSwaps for groups saved before the setting existed", () => {
+  const { avoidSwaps, ...olderGroup } = sampleData().groups[0];
+  const [group] = parseData(JSON.stringify({ ...sampleData(), groups: [olderGroup] })).groups;
+  assertEqual(group.avoidSwaps, true);
+});
+
+test("parseData keeps avoidSwaps turned off when saved that way", () => {
+  const data = sampleData();
+  data.groups[0].avoidSwaps = false;
+  assertEqual(parseData(JSON.stringify(data)).groups[0].avoidSwaps, false);
+});
+
+test("parseData rejects a non-boolean avoidSwaps", () => {
+  const data = sampleData();
+  data.groups[0].avoidSwaps = "yes";
+  assertThrows(() => parseData(JSON.stringify(data)));
+});

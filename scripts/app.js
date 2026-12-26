@@ -99,6 +99,7 @@ function renderRestrictions(group) {
 
 function renderDrawForm(group) {
   byId("avoid-draws").value = String(group.avoidLastDraws);
+  byId("avoid-swaps").checked = group.avoidSwaps;
   byId("draw-summary").textContent = tCount("avoidSummary", group.avoidLastDraws);
   byId("avoid-badge").textContent = tCount("avoidBadge", group.avoidLastDraws);
 }
@@ -209,11 +210,16 @@ function handleAvoidDrawsChange(event) {
   updateActiveGroup((group) => ({ ...group, avoidLastDraws }));
 }
 
+function handleAvoidSwapsChange(event) {
+  updateActiveGroup((group) => ({ ...group, avoidSwaps: event.target.checked }));
+}
+
 function drawPairs(group, previousDraws) {
   const errors = validateParticipants(group.participants);
   if (errors.length > 0) return { ok: false, message: errors.map(({ key, params }) => t(key, params)).join(" ") };
   const blockedPairs = getBlockedPairs({ history: previousDraws, avoidLastDraws: group.avoidLastDraws });
-  const result = drawSecretSanta({ participants: group.participants, restrictions: group.restrictions, blockedPairs });
+  const { participants, restrictions, avoidSwaps } = group;
+  const result = drawSecretSanta({ participants, restrictions, blockedPairs, avoidSwaps });
   if (result.ok) return result;
   return { ok: false, message: t(result.reason.key, result.reason.params) };
 }
@@ -333,6 +339,7 @@ function bindEvents() {
   byId("participant-list").addEventListener("click", handleParticipantListClick);
   byId("restriction-list").addEventListener("click", handleRestrictionToggle);
   byId("avoid-draws").addEventListener("change", handleAvoidDrawsChange);
+  byId("avoid-swaps").addEventListener("change", handleAvoidSwapsChange);
   byId("draw-submit").addEventListener("click", handleNewDraw);
   byId("redo-draw").addEventListener("click", handleRedoDraw);
   byId("result-list").addEventListener("click", handleCopyClick);

@@ -2,6 +2,7 @@ import { DEFAULT_AVOID_LAST_DRAWS } from "./draw-history.js";
 import { normalizeName } from "./restriction-validator.js";
 
 const ID_RADIX = 36;
+export const DEFAULT_AVOID_SWAPS = true;
 
 export function generateId() {
   return Date.now().toString(ID_RADIX) + Math.random().toString(ID_RADIX).slice(2);
@@ -14,6 +15,7 @@ export function createGroup(name) {
     participants: [],
     restrictions: {},
     avoidLastDraws: DEFAULT_AVOID_LAST_DRAWS,
+    avoidSwaps: DEFAULT_AVOID_SWAPS,
     giftValue: "",
     history: [],
   };

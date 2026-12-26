@@ -1,4 +1,5 @@
 import { migrateLegacyDraw } from "./draw-history.js";
+import { DEFAULT_AVOID_SWAPS } from "./group.js";
 
 export const STORAGE_KEY = "secret-santa:data";
 export const UNREADABLE_BACKUP_KEY = "secret-santa:unreadable-backup";
@@ -74,11 +75,12 @@ export function parseData(text) {
 }
 
 // Version 1 counted repeats per year; version 2 counts them per draw.
+// Groups saved before the no-swaps setting existed get the default.
 function migrateGroup(group) {
   if (!isPlainObject(group)) return group;
   const { avoidLastYears, ...rest } = group;
   const history = Array.isArray(rest.history) ? rest.history.map(migrateLegacyDraw) : rest.history;
-  return { ...rest, avoidLastDraws: rest.avoidLastDraws ?? avoidLastYears, history };
+  return { ...rest, avoidLastDraws: rest.avoidLastDraws ?? avoidLastYears, avoidSwaps: rest.avoidSwaps ?? DEFAULT_AVOID_SWAPS, history };
 }
 
 function assertValidGroup(group) {
@@ -91,6 +93,7 @@ function assertValidGroup(group) {
     isPlainObject(group.restrictions) &&
     Object.values(group.restrictions).every(isStringArray) &&
     Number.isInteger(group.avoidLastDraws) &&
+    typeof group.avoidSwaps === "boolean" &&
     Array.isArray(group.history) &&
     group.history.every(isValidHistoryEntry);
   if (!valid) throw new Error(`Group "${group?.name ?? "unknown"}" has an invalid format.`);
